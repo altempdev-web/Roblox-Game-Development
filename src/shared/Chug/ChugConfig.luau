@@ -10,12 +10,24 @@
 local ChugConfig = {}
 
 -- Pace meter (the skill meter, 0..100) ---------------------------------------
--- Each tap adds PacePerTap; pace falls linearly by PaceDecayPerSecond.
--- Holding steady needs PaceDecayPerSecond / PacePerTap = 2.5 taps/s.
+-- Each tap adds PacePerTap. Pace falls by
+--   PaceDecayLinear + PaceDecayProportional * pace   (per second)
+-- so a steady tap rate settles at a steady pace:
+--   pace = (taps_per_second * PacePerTap - PaceDecayLinear) / PaceDecayProportional
+-- With these values: ~2.0 taps/s reaches the green zone, 2.5 taps/s sits in
+-- the middle of it (~57), above ~3.1 taps/s you gulp. Stopping from mid-green
+-- drops to 0 in ~3 s.
+--
+-- Deviation from the sheet: the sheet's pure linear decay (-35/s) has no
+-- stable level. Tapping 2.5/s holds whatever pace you already have, and from
+-- a standstill it never leaves the Sip zone (found in the first Studio
+-- playtest). The extra proportional term fixes that while keeping the
+-- sheet's 2.5 taps/s = mid-green feel.
 
 ChugConfig.PaceMax = 100
 ChugConfig.PacePerTap = 14 -- [SHEET]
-ChugConfig.PaceDecayPerSecond = 35 -- [SHEET] linear
+ChugConfig.PaceDecayLinear = 10 -- [GUESS] replaces the sheet's -35/s linear decay
+ChugConfig.PaceDecayProportional = 0.44 -- [GUESS] per second, see above
 ChugConfig.MaxTapsPerSecond = 8 -- [SHEET] caps autoclickers and mashing
 
 -- Zones. Below SmoothMin is "Sip", SmoothMin..SmoothMax is "Smooth" (green),

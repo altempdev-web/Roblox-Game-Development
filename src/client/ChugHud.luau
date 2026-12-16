@@ -165,7 +165,7 @@ function ChugHud.start()
 	local coinsLabel = label(gui, "Coins", UDim2.fromOffset(200, 36), UDim2.fromOffset(12, 8), 28)
 	coinsLabel.TextXAlignment = Enum.TextXAlignment.Left
 	coinsLabel.TextColor3 = COLORS.Gold
-	coinsLabel.Text = "🪙 0"
+	coinsLabel.Text = "Coins 0"
 
 	-- Stomach meter (top-centre) -------------------------------------------
 	local stomachLabel = label(gui, "StomachLabel", UDim2.fromOffset(340, 24), UDim2.new(0.5, -170, 0, 6), 20)
@@ -316,7 +316,7 @@ function ChugHud.start()
 
 	RunService.RenderStepped:Connect(function(dt)
 		-- Pace (predicted)
-		localPace = math.max(0, localPace - ChugConfig.PaceDecayPerSecond * dt)
+		localPace = ChugMath.decayPace(localPace, dt)
 		marker.Position = UDim2.fromScale(localPace / ChugConfig.PaceMax, 0.5)
 		local zone = ChugMath.zone(localPace)
 		zoneLabel.Text = zoneText[zone]
@@ -366,7 +366,7 @@ function ChugHud.start()
 		local leaderstats = player:FindFirstChild("leaderstats")
 		local coins = leaderstats and leaderstats:FindFirstChild("Coins")
 		if coins and coins:IsA("IntValue") then
-			coinsLabel.Text = `🪙 {formatCoins(coins.Value)}`
+			coinsLabel.Text = `Coins {formatCoins(coins.Value)}`
 		end
 	end)
 

@@ -22,9 +22,10 @@ local DT = ChugConfig.TickSeconds
 local FLOW = ChugConfig.DefaultStraw.Flow
 
 -- Simulate a player tapping at `tps` taps per second for `seconds`.
+-- The tap phase carries over between calls so short calls still tap.
+local tapClock = 0
 local function chug(state: ChugMath.ChugState, tps: number, seconds: number)
 	local coins, banked, lost, popped = 0, 0, 0, false
-	local tapClock = 0
 	local t = 0
 	while t < seconds - 1e-9 do
 		if tps > 0 then
@@ -71,11 +72,31 @@ do
 		ChugMath.applyTap(s)
 	end
 	check("pace clamps at 100", near(s.pace, 100))
-	-- 2.5 taps/s holds pace roughly steady inside the green zone.
+	-- Regression: from a standstill, 2.5 taps/s must reach and hold the green
+	-- zone (pure linear decay never left Sip).
 	local s2 = ChugMath.newState()
-	s2.pace = 55
-	chug(s2, 2.5, 10)
-	check("2.5 taps/s stays in Smooth", ChugMath.zone(s2.pace) == "Smooth", tostring(s2.pace))
+	chug(s2, 2.5, 4)
+	local lo, hi = math.huge, -math.huge
+	for _ = 1, 40 do
+		chug(s2, 2.5, DT)
+		lo = math.min(lo, s2.pace)
+		hi = math.max(hi, s2.pace)
+	end
+	check("2.5 taps/s from 0 settles in Smooth", lo >= 40 and hi <= 75, `{lo}..{hi}`)
+	check("steady pace at 2.5 taps/s ~57", near(ChugMath.steadyPace(2.5), 56.8, 1))
+	check("1.5 taps/s stays in Sip", ChugMath.zone(ChugMath.steadyPace(1.5)) == "Sip")
+	check("4 taps/s is Gulp", ChugMath.zone(ChugMath.steadyPace(4)) == "Gulp")
+	check(
+		"decay is tick-rate independent",
+		near(ChugMath.decayPace(ChugMath.decayPace(60, 0.5), 0.5), ChugMath.decayPace(60, 1))
+	)
+	-- Stopping from mid-green reaches 0 in about 3 s.
+	local p, t = 57, 0
+	while p > 0 and t < 10 do
+		p = ChugMath.decayPace(p, DT)
+		t += DT
+	end
+	check("stop from 57 hits 0 in ~3 s", t > 2 and t < 3.5, tostring(t))
 end
 
 print("capacity")
@@ -126,7 +147,7 @@ do
 	check("base coins ~= mL drunk (1 coin/mL)", near(coins, 60, 4), tostring(coins))
 	check("streak built up", s.unbanked > 0, tostring(s.unbanked))
 	local held = s.unbanked
-	local _, banked = chug(s, 0, 4)
+	local _, banked = chug(s, 0, 6)
 	check("stopping banks the streak", banked >= held - 1e-6 and banked > 0, tostring(banked))
 	check("pool empty after bank", s.unbanked == 0)
 	check("chug ended", not s.chugging)

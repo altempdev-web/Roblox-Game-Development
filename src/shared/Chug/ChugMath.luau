@@ -79,6 +79,23 @@ function ChugMath.streakMultiplier(smoothSeconds: number, cfg: Config?): number
 	return math.min(c.StreakMax, 1 + steps * c.StreakStep)
 end
 
+-- Pace after dt seconds with no taps. Exact solution of
+-- dp/dt = -(linear + proportional * p), clamped at 0, so the result doesn't
+-- depend on the tick rate (server ticks and client frames agree).
+function ChugMath.decayPace(pace: number, dt: number, cfg: Config?): number
+	local c = cfg or ChugConfig
+	local k = c.PaceDecayProportional
+	local floor = c.PaceDecayLinear / k
+	return math.max(0, (pace + floor) * math.exp(-k * dt) - floor)
+end
+
+-- Steady pace reached by tapping at a constant rate (for tuning and tests).
+function ChugMath.steadyPace(tapsPerSecond: number, cfg: Config?): number
+	local c = cfg or ChugConfig
+	local p = (tapsPerSecond * c.PacePerTap - c.PaceDecayLinear) / c.PaceDecayProportional
+	return math.clamp(p, 0, c.PaceMax)
+end
+
 -- Apply one tap. Starts a chug if one isn't running.
 function ChugMath.applyTap(state: ChugState, cfg: Config?)
 	local c = cfg or ChugConfig
@@ -156,7 +173,7 @@ function ChugMath.step(
 		end
 	end
 
-	state.pace = math.max(0, state.pace - c.PaceDecayPerSecond * dt)
+	state.pace = ChugMath.decayPace(state.pace, dt, c)
 
 	return { coins = base, banked = banked, lost = 0, popped = false, zone = zone }
 end

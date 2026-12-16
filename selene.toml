@@ -1,0 +1,6 @@
+std = "roblox"
+
+[lints]
+# Allow `_` prefixed unused variables and shadowing in loops.
+unused_variable = "warn"
+shadowing = "allow"

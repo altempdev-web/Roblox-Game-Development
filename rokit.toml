@@ -1,0 +1,5 @@
+# Toolchain for this project. Run `rokit install` to get these exact versions.
+[tools]
+rojo = "rojo-rbx/rojo@7.7.0"
+selene = "Kampfkarren/selene@0.29.0"
+stylua = "JohnnyMorganz/StyLua@2.1.0"
